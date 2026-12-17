@@ -75,9 +75,8 @@
     <p class="muted">Draw a district on the map. The panel compares what its parcels pay under a citywide shift and under a shift inside the district only.</p>
 
     <div class="row">
-      <label for="hoodSel">Districts by neighborhood</label>
+      <label for="hoodSel">Neighborhood</label>
       <select id="hoodSel"></select>
-      <button id="hoodBtn">Create</button>
     </div>
     <div class="row">
       <button id="drawBtn" class="primary">Draw a district</button>
@@ -106,7 +105,7 @@
       <div class="small muted">Change in each parcel's tax bill. Grey parcels are outside every district or pay no tax now.</div>
     </div>
 
-    <h2>Districts</h2>
+    <h2>Drawn districts</h2>
     <div id="districts"></div>
 
     <h2 id="resTitle">All of St. Paul</h2>
@@ -131,7 +130,7 @@
     <p class="small muted"><b>Tax capacity method:</b> each parcel's net tax capacity is split into land and building by its market value shares. Land is counted <span class="k">4</span> times, and one rate is set so the total tax collected does not change.</p>
     <p class="small muted"><b>Market value method:</b> the same, but on the assessor's land and building market values, with no homestead exclusion or class rates.</p>
     <p class="small muted"><b>Citywide</b> spreads the whole city's tax over every parcel. <b>District only</b> keeps the tax now paid inside the district fixed and spreads it over that district's parcels alone, as SF 1422 describes. Parcels outside a district are unchanged.</p>
-    <p class="small muted">A parcel belongs to a district if its centre point is inside it. Where districts overlap, the one drawn first keeps the parcel.</p>
+    <p class="small muted">A parcel belongs to a district if its centre point is inside it. Where drawn districts overlap, the one drawn first keeps the parcel. A drawn district takes its parcels out of the neighborhood picked in the dropdown.</p>
     <details id="memo">
       <summary>Worked example: one home, two bills (the memo)</summary>
       <div class="memo">
@@ -386,31 +385,35 @@ const P = /*__PARCEL_DATA__*/null;
   function addDistrict(ring) {
     const d = { id: nextId, name: 'District ' + nextId, ring };
     nextId++;
-    districts.push(d);
+    // drawn districts go ahead of the neighborhood so they keep the parcels they cover
+    const at = districts.findIndex(q => q.hood != null);
+    if (at >= 0) districts.splice(at, 0, d); else districts.push(d);
     selected = d.id;
-    if (districts.length === 1) showDistrictColours();
+    showDistrictColours();
     refresh();
     return d;
   }
   window.districtTool.addDistrict = addDistrict;
 
-  // one district per neighborhood; `which` is a neighborhood index, or -1 for all of them
-  function addNeighborhoods(which) {
-    const first = districts.length === 0;
-    let last = null;
-    P.hoods.forEach((h, k) => {
-      if ((which >= 0 && k !== which) || districts.some(d => d.hood === k)) return;
-      last = { id: nextId++, name: h.name, ring: h.ring, hood: k };
-      districts.push(last);
-    });
-    if (!last) return;
-    if (which >= 0) selected = last.id;
-    else if (!districts.some(d => d.id === selected)) selected = districts[0].id;
-    if (first) showDistrictColours();
+  // the dropdown shows one neighborhood at a time as a district; "Whole city" removes it
+  function setNeighborhood(k) {
+    const wasHood = districts.some(d => d.hood != null && d.id === selected);
+    districts = districts.filter(d => d.hood == null);
+    if (k >= 0) {
+      const h = P.hoods[k];
+      const d = { id: nextId++, name: h.name, ring: h.ring, hood: k };
+      districts.push(d);
+      selected = d.id;
+      showDistrictColours();
+      const xs = h.ring.map(c => c[0]), ys = h.ring.map(c => c[1]);
+      map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, duration: 600 });
+    } else if (wasHood) {
+      selected = null;
+    }
     refresh();
   }
-  $('hoodSel').innerHTML = `<option value="-1">All ${P.hoods.length} neighborhoods</option>` + P.hoods.map((h, k) => `<option value="${k}">${esc(h.name)}</option>`).join('');
-  $('hoodBtn').onclick = () => addNeighborhoods(parseInt($('hoodSel').value, 10));
+  $('hoodSel').innerHTML = '<option value="-1">Whole city</option>' + P.hoods.map((h, k) => `<option value="${k}">${esc(h.name)}</option>`).join('');
+  $('hoodSel').onchange = () => setNeighborhood(parseInt($('hoodSel').value, 10));
 
   map.on('click', e => {
     if (!drawing) return;
@@ -491,9 +494,12 @@ const P = /*__PARCEL_DATA__*/null;
     const idx = d ? d.idx : ALL, sol = d ? d.sol : city;
     const series = d ? SERIES : SERIES.filter(s => s.key.endsWith('City'));
 
-    $('districts').innerHTML = districts.length ? '' : '<p class="muted small">None yet. Results below are for the whole city.</p>';
+    const drawn = districts.filter(q => q.hood == null);
+    const hoodNow = districts.find(q => q.hood != null);
+    $('hoodSel').value = hoodNow ? String(hoodNow.hood) : '-1';
+    $('districts').innerHTML = drawn.length ? '' : '<p class="muted small">None drawn yet.</p>';
     const homeMedian = (q, key) => median(Array.from(q.idx).filter(i => cat[i] === SF && tax[i] > 0).map(i => (S[key][i] / tax[i] - 1) * 100));
-    for (const q of districts) {
+    for (const q of drawn) {
       const el = document.createElement('div');
       el.className = 'district' + (q.id === selected ? ' sel' : '');
       const mTC = homeMedian(q, 'tcDist'), mEV = homeMedian(q, 'evDist');
@@ -505,14 +511,20 @@ const P = /*__PARCEL_DATA__*/null;
       el.querySelector('button').onclick = ev => { ev.stopPropagation(); districts = districts.filter(z => z !== q); if (selected === q.id) selected = districts.length ? districts[districts.length - 1].id : null; refresh(); };
       $('districts').appendChild(el);
     }
-    if (districts.length) {
+    if (hoodNow && drawn.length && selected !== hoodNow.id) {
+      const h = document.createElement('button');
+      h.className = 'link small'; h.textContent = 'Show ' + hoodNow.name;
+      h.onclick = () => { selected = hoodNow.id; refresh(false); };
+      $('districts').appendChild(h);
+    }
+    if (drawn.length) {
       const b = document.createElement('button');
       b.className = 'link small'; b.textContent = 'Show the whole city';
       b.onclick = () => { selected = null; refresh(false); };
       $('districts').appendChild(b);
       const c = document.createElement('button');
-      c.className = 'link small'; c.textContent = 'Clear all districts';
-      c.onclick = () => { districts = []; selected = null; refresh(); };
+      c.className = 'link small'; c.textContent = 'Clear drawn districts';
+      c.onclick = () => { districts = districts.filter(q => q.hood != null); selected = hoodNow ? hoodNow.id : null; refresh(); };
       $('districts').appendChild(c);
     }
 
