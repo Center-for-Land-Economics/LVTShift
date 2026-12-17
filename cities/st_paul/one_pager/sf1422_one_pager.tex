@@ -1,0 +1,137 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.72in,top=0.6in,bottom=0.65in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{tcblue}{HTML}{1F5FA8}
+\definecolor{emvorange}{HTML}{C06A00}
+\definecolor{rulegrey}{HTML}{888888}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{nosep,leftmargin=1.4em,itemsep=2.5pt,topsep=2pt}
+\titleformat{\section}{\large\bfseries\color{tcblue}}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{8pt}{2pt}
+\titlespacing*{\subsection}{0pt}{6pt}{1pt}
+\pagestyle{empty}
+
+\begin{document}
+
+{\LARGE\bfseries SF 1422: Land-Value Taxation Districts}\\[3pt]
+{\large How the current bill works, what a St.\ Paul parcel model shows, and possible improvements}\\[-4pt]
+{\color{rulegrey}\rule{\textwidth}{0.6pt}}
+
+\fcolorbox{tcblue}{tcblue!6}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{%
+\textbf{Overview.} The bill permits new taxation for cities but only on market value. The model
+proposed here keeps the tax capacity system and re-weights each parcel's tax by the share of its tax
+capacity that comes from land versus improvements. Using a 4:1 land-to-building ratio on market
+value, the St.\ Paul model moves \textbf{\$46.8 million onto single-family homes} and cuts commercial
+and industrial taxes by about 38--40\%. The same 4:1 shift on \emph{tax capacity} does the opposite:
+the median home's bill falls 14\%. Vacant land pays more under both.}}
+
+\section{The bill and what it does}
+
+SF 1422 (Fateh, Gruenhagen, Dibble, Oumou Verbeten, Pappas; companion HF 161; referred to Senate
+Taxes, February 2025) adds Minn.\ Stat.\ \S\S 428A.30--428A.34.
+
+\begin{itemize}
+  \item \textbf{Local option.} Any city may create a land-value taxation district by ordinance, after a
+        public hearing and mailed notice to every owner. The district is a list of parcels, or an area
+        plus the property classes included.
+  \item \textbf{A reallocation, not a new tax.} Each taxing jurisdiction (city, county, schools, the
+        fiscal disparities tax, the state general levy) collects the same total from the district as
+        before. Only the split among parcels changes.
+  \item \textbf{Four allowed bases} (\S 428A.32). A ``base'' is the thing a tax rate is applied to. A
+        city that does nothing keeps today's tax system. A city that creates a district chooses what
+        to tax inside it. It can pick one or more of these four, and each one gets a single rate:
+        \begin{enumerate}[label=(\arabic*),leftmargin=2.2em,itemsep=1pt,topsep=1pt]
+          \item Tax capacity. This is what cities tax today. It covers land and buildings together.
+          \item Full market value. What the property is worth, land and buildings together.
+          \item Land value only. What the land is worth, ignoring the buildings.
+          \item Land value plus older improvements. Market value, leaving out improvements made after
+                a date the city sets.
+        \end{enumerate}
+  \item \textbf{Administration.} The city computes the new bills and mails revised statements by
+        April 30. The county reports each parcel's before-and-after tax to the Department of Revenue by
+        September 1.
+  \item \textbf{Appeals and evaluation.} Owners may appeal land value separately from building value.
+        The ordinance must provide for an evaluation of economic effects over a period of at least 15 years.
+\end{itemize}
+
+\section{Recommendations}
+
+\subsection{The choice of base decides who pays}
+
+We ran the St.\ Paul model twice with the same 4:1 land-to-building ratio, the same parcels and the
+same \$647.7 million in total property tax (all taxing jurisdictions, payable 2026). The tax base
+drives the shift within property types.
+
+\begin{itemize}
+  \item \textbf{{\color{tcblue}Tax capacity base} (our current model).} Each parcel's tax capacity is split
+        into a land part and a building part. Minnesota's class rates stay in place.
+  \item \textbf{{\color{emvorange}Market value base} (what the bill lists).} A rate on total market
+        value (base 2) plus a rate on land market value (base 3), set so land is taxed at 4 times the
+        building rate. Class rates drop out.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.78\textwidth]{tax_shift_by_property_type.png}
+\end{center}
+\vspace{-6pt}
+
+\textbf{Why the results flip.} Today a home is taxed on 1\% of its value, an apartment building on
+1.25\% and most commercial and industrial value on 2\%. A market value base treats every dollar of
+value the same, so it erases those differences while it shifts tax toward land. The second effect is
+what a land value tax is for. The first is a side effect, and for homes it is the larger of the two.
+
+\begin{minipage}[c]{0.56\textwidth}
+\includegraphics[width=\textwidth]{single_family_change_distribution.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.41\textwidth}
+\textbf{For homeowners:}
+\begin{itemize}
+  \item Tax capacity base: 60\% of homes see a cut of more than 10\%. The median home pays \$596 less.
+  \item Market value base: 43\% of homes see an increase of more than 10\%. The median home pays \$311 more.
+  \item Vacant land pays more either way (median bill up 131--146\%), but the total raised from it is
+        \$9.8 million on tax capacity and \$3.9 million on market value.
+\end{itemize}
+\end{minipage}
+
+\subsection{How to improve the bill}
+
+\begin{enumerate}
+  \item \textbf{Add land tax capacity as a fifth base.} Our model takes the current system of tax
+        capacity and splits it into: land tax capacity and building tax capacity. It then re-weights
+        the land portion of the taxes at 4 times the building rate. This drives further tax increases
+        onto vacant land and away from homes and apartments. Commercial and industrial pay about 7\%
+        more in total.
+  \item \textbf{Clearly state what happens to the state general levy and fiscal disparities tax.}
+        Only commercial, industrial and seasonal property pays the state general levy now.
+        \S 428A.33 could be read to spread it across every parcel in the district, homes included
+        (see Question 1). The bill should say whether these two taxes stay with the properties that
+        already pay them.
+  \item \textbf{Set a land valuation standard.} The bill lets owners appeal land value but does not say
+        how assessors must set it.
+  \item \textbf{Clarify how condos are taxed.} Ramsey County gives 99.5\% of residential condo units a
+        token \$1,000 land value.
+  \item \textbf{Say how TIF districts, the homestead exclusion, and property tax refunds interact.}
+        The bill is silent on all three.
+\end{enumerate}
+
+\section{Questions to settle}
+
+\begin{enumerate}
+  \item \textbf{How are the state general levy and the fiscal disparities tax allocated?}
+  \item \textbf{Can a city reach a land tax capacity base by combining the four listed bases?}
+  \item \textbf{Are parcels in TIF districts part of a land-value taxation district?}
+\end{enumerate}
+
+\end{document}
