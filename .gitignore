@@ -117,12 +117,14 @@ data/
 cities/*/data/
 analysis/data/
 analysis/reports/
+analysis/maps/
 
 # Common data file extensions
 *.csv
 *.xlsx
 *.xls
 *.parquet
+*.pmtiles
 *.json
 *.geojson
 *.shp
@@ -163,7 +165,6 @@ Thumbs.db
 *_with_override.ipynb
 *_with_capture.ipynb
 *_executed.ipynb
-cities/seattle/model.ipynb
 
 # Claude Code agent worktrees (transient agent state, never commit)
 .claude/worktrees/
