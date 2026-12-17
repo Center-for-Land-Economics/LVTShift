@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>St. Paul land value tax districts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root { --tc: #2b6cb0; --ev: #c05621; --ink: #1a202c; --muted: #5f6b7a; --line: #dfe3e8; --bg: #f7f8fa; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); }
+  #app { display: flex; height: 100%; }
+  #map { flex: 1; min-width: 0; }
+  #side { width: 440px; flex: none; overflow-y: auto; border-left: 1px solid var(--line); background: #fff; padding: 16px 18px 28px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin: 20px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+  p { margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  button { font: inherit; padding: 6px 12px; border: 1px solid #b8c0cc; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { background: var(--bg); }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary:hover { background: #2d3748; }
+  button.link { border: 0; padding: 0 4px; color: var(--muted); background: none; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  label { color: var(--muted); }
+  select, input[type=number], input[type=text] { font: inherit; padding: 4px 6px; border: 1px solid #b8c0cc; border-radius: 6px; }
+  input[type=number] { width: 64px; }
+  #drawHint { display: none; background: #fffbea; border: 1px solid #ecd67a; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+  #legend { margin: 4px 0 0; }
+  #legendBar { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #2166ac, #67a9cf, #d1e5f0, #f7f7f7, #fddbc7, #ef8a62, #b2182b); }
+  #legendTicks { display: flex; justify-content: space-between; }
+  .district { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
+  .district.sel { border-color: var(--ink); background: var(--bg); }
+  .district input[type=text] { flex: 1; min-width: 0; border-color: transparent; background: transparent; padding: 2px 4px; font-weight: 600; }
+  .district .homes { flex-basis: 100%; padding-left: 4px; }
+  .district input[type=text]:focus { border-color: #b8c0cc; background: #fff; }
+  details#memo { margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; }
+  details#memo > summary { cursor: pointer; padding: 8px 10px; font-weight: 600; font-size: 13px; }
+  details#memo[open] > summary { border-bottom: 1px solid var(--line); background: var(--bg); }
+  .memo { padding: 4px 12px 10px; font-size: 13px; }
+  .memo h3 { font-size: 15px; margin: 10px 0 6px; }
+  .memo h4 { font-size: 13px; margin: 16px 0 4px; }
+  .memo p { margin: 6px 0; }
+  .memo ul, .memo ol { margin: 6px 0; padding-left: 20px; }
+  .memo li { margin-bottom: 6px; }
+  .memo-chart { width: 100%; height: auto; margin-top: 4px; font-size: 11px; fill: var(--ink); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: right; padding: 3px 0 3px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .stat { background: var(--bg); border-radius: 6px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 16px; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 8px; }
+  .key span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+  .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  .seg { display: inline-flex; border: 1px solid #b8c0cc; border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 4px 10px; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  #tip { position: absolute; pointer-events: none; display: none; background: #fff; border: 1px solid #b8c0cc; border-radius: 6px; padding: 8px 10px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); z-index: 5; max-width: 300px; }
+  #tip table td { border: 0; padding: 1px 0 1px 10px; }
+  #tip table td:first-child { padding-left: 0; }
+  .dlabel { background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+  svg text { font: 11px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+  <div id="tip"></div>
+  <div id="side">
+    <h1>St. Paul land value tax districts</h1>
+    <p class="muted">Draw a district on the map. The panel compares what its parcels pay under a citywide shift and under a shift inside the district only.</p>
+
+    <div class="row">
+      <label for="hoodSel">Districts by neighborhood</label>
+      <select id="hoodSel"></select>
+      <button id="hoodBtn">Create</button>
+    </div>
+    <div class="row">
+      <button id="drawBtn" class="primary">Draw a district</button>
+      <button id="finishBtn" style="display:none">Finish</button>
+      <button id="cancelBtn" style="display:none">Cancel</button>
+    </div>
+    <div id="drawHint">Click the map to place corners. Double-click, press Enter, or click the first corner to finish. Esc cancels.</div>
+
+    <div class="row">
+      <label for="ratio">Land taxed at</label>
+      <input id="ratio" type="number" min="1" max="50" step="0.5" value="4">
+      <label for="ratio">times the building rate</label>
+    </div>
+    <div class="row">
+      <label for="mode">Colour parcels by</label>
+      <select id="mode">
+        <option value="tcCity">Citywide, tax capacity method</option>
+        <option value="evCity">Citywide, market value method</option>
+        <option value="tcDist">District only, tax capacity method</option>
+        <option value="evDist">District only, market value method</option>
+      </select>
+    </div>
+    <div id="legend">
+      <div id="legendBar"></div>
+      <div id="legendTicks" class="small muted"><span>-50% or more</span><span>no change</span><span>+50% or more</span></div>
+      <div class="small muted">Change in each parcel's tax bill. Grey parcels are outside every district or pay no tax now.</div>
+    </div>
+
+    <h2>Districts</h2>
+    <div id="districts"></div>
+
+    <h2 id="resTitle">All of St. Paul</h2>
+    <div class="stats" id="stats"></div>
+    <table id="rates"></table>
+
+    <h2>Change in tax by property type</h2>
+    <div class="row">
+      <div class="seg" id="metric">
+        <button data-m="pct" class="on">% change</button>
+        <button data-m="usd">$ change</button>
+      </div>
+      <span class="small muted" id="chartScope"></span>
+    </div>
+    <div class="key" id="key"></div>
+    <div id="chart"></div>
+
+    <h2>Median single-family home</h2>
+    <table id="median"></table>
+
+    <h2>How this works</h2>
+    <p class="small muted"><b>Tax capacity method:</b> each parcel's net tax capacity is split into land and building by its market value shares. Land is counted <span class="k">4</span> times, and one rate is set so the total tax collected does not change.</p>
+    <p class="small muted"><b>Market value method:</b> the same, but on the assessor's land and building market values, with no homestead exclusion or class rates.</p>
+    <p class="small muted"><b>Citywide</b> spreads the whole city's tax over every parcel. <b>District only</b> keeps the tax now paid inside the district fixed and spreads it over that district's parcels alone, as SF 1422 describes. Parcels outside a district are unchanged.</p>
+    <p class="small muted">A parcel belongs to a district if its centre point is inside it. Where districts overlap, the one drawn first keeps the parcel.</p>
+    <details id="memo">
+      <summary>Worked example: one home, two bills (the memo)</summary>
+      <div class="memo">
+        <h3>Memo: Market Value vs Tax Capacity Land Value Tax</h3>
+        <p><b>What this shows.</b></p>
+        <p>How to work out a land value tax bill two ways, using one real St. Paul home. Both ways tax land at 4 times the building rate, and both collect the same $647.7 million citywide.</p>
+        <p>Method 1 lowers this home’s bill by $754 and Method 2 raises it by $266.</p>
+
+        <h4>Things you should know</h4>
+        <ul>
+          <li><b>Method 1 (tax capacity)</b> starts from the number Minnesota already taxes, called net tax capacity. The homestead exclusion and the class rates stay in place.</li>
+          <li><b>Method 2 (market value)</b> starts from the assessor’s market value. The homestead exclusion and the class rates drop out, as SF 1422’s market value bases are written.</li>
+          <li><b>The 4-to-1 ratio is chosen. The level of the rates is not.</b> Each method ends with two rates, one on buildings and one on land at 4 times that. They are set so the city collects the same total tax as the current system (step 5). Neither is the ordinary rate of total levy divided by total base.</li>
+        </ul>
+
+        <h4>What you need</h4>
+        <p>Five numbers for the home, all on the county record:</p>
+        <table>
+          <tr><th>Item</th><th>Value</th></tr>
+          <tr><td>Market value</td><td>$279,300</td></tr>
+          <tr><td>Land value</td><td>$36,600</td></tr>
+          <tr><td>Building value</td><td>$242,700</td></tr>
+          <tr><td>Homestead exclusion</td><td>$21,413</td></tr>
+          <tr><td>Tax under the current system</td><td>$4,460</td></tr>
+        </table>
+        <p>The total levy (city, county, schools and others) is: $647.7 million, the total tax to collect.</p>
+
+        <h4>Method 1: Tax capacity</h4>
+        <ol>
+          <li><b>Find the home’s net tax capacity.</b> Subtract the homestead exclusion from the market value, then multiply by the 1% homestead class rate.
+            <p>($279,300 − $21,413) × 1% = <b>$2,579</b>.</p>
+            <p>This is the parcel’s tax base, not their bill. Currently the county applies two published rates to this home. The total local tax rate is 142.68% of tax capacity ($3,680), plus a market value rate of 0.2791% of market value ($780), which comes out to $4,460, the tax under the current system. (Rates: <a href="https://assets.ramseycountymn.gov/files/2026-03/Pay%202026%20Final%20Tax%20Rates.pdf" target="_blank" rel="noopener">Ramsey County, Payable 2026 Final Tax Rates</a>, St. Paul district 154.)</p></li>
+          <li><b>Split the parcel’s capacity into land and building.</b> Land is 13.1% of this home’s market value ($36,600 ÷ $279,300). Take the current net tax capacity of $2,579 from step 1. Land tax capacity is $2,579 × 13.1% = <b>$338</b>. Building tax capacity is the rest, <b>$2,241</b>.</li>
+          <li><b>Count the land four times.</b> 4 × $338 + $2,241 = <b>$3,593</b>.</li>
+          <li><b>Do steps 1 to 3 for every parcel in the city and add them up.</b>
+            <p>For St. Paul: 4 × $82.5 million of land + $297.9 million of buildings = <b>$628.0 million</b>.</p></li>
+          <li><b>Divide the tax to collect by that total.</b> $647.7 million ÷ $628.0 million = <b>103.14%</b>. Buildings get this rate. The rate on land is 4 times that, <b>412.57%</b>.</li>
+          <li><b>Multiply to get the bill.</b> Land: $338 × 412.57% = $1,394. Building: $2,241 × 103.14% = $2,311.
+            <p>New bill: <b>$3,706</b>, which is $754 less than the current system.</p></li>
+        </ol>
+
+        <h4>Method 2: Market value</h4>
+        <ol>
+          <li><b>Find the home’s market value.</b> It is <b>$279,300</b>. The homestead exclusion and the class rate can be skipped given the bill’s wording.</li>
+          <li><b>Split total market value into land and building.</b> Use the assessor’s own split: land <b>$36,600</b>, building <b>$242,700</b>.</li>
+          <li><b>Count the land four times.</b> 4 × $36,600 + $242,700 = <b>$389,100</b>.</li>
+          <li><b>Do steps 1 to 3 for every parcel in the city and add them up.</b> For St. Paul: 4 × $6.71 billion of land + $26.49 billion of buildings = <b>$53.33 billion</b>.</li>
+          <li><b>Divide the tax to collect by that total.</b> $647.7 million ÷ $53.33 billion = <b>1.2146%</b>. That is the rate on buildings. The rate on land is 4 times that, <b>4.8584%</b>.</li>
+          <li><b>Multiply to get the bill.</b> Land: $36,600 × 4.8584% = $1,778. Building: $242,700 × 1.2146% = $2,948. New bill: <b>$4,726</b>, which is $266 more than the current system.</li>
+        </ol>
+
+        <h4>Compare the bills</h4>
+        <svg class="memo-chart" viewBox="0 0 400 108" role="img" aria-label="One home, three bills"><text x="86" y="17" text-anchor="end">Current system</text><rect x="92.0" y="4" width="223.0" height="18" fill="#4a5568"><title>$4,460</title></rect><text x="320.0" y="17" font-weight="600">$4,460</text><text x="86" y="45" text-anchor="end">Method 1</text><rect x="92.0" y="32" width="69.7" height="18" fill="var(--tc)"><title>$1,394</title></rect><text x="126.9" y="45" text-anchor="middle" fill="#fff">$1,394</text><rect x="161.7" y="32" width="115.6" height="18" fill="#8a94a3"><title>$2,311</title></rect><text x="219.5" y="45" text-anchor="middle" fill="#fff">$2,311</text><text x="282.3" y="45" font-weight="600">$3,706</text><text x="86" y="73" text-anchor="end">Method 2</text><rect x="92.0" y="60" width="88.9" height="18" fill="var(--tc)"><title>$1,778</title></rect><text x="136.5" y="73" text-anchor="middle" fill="#fff">$1,778</text><rect x="180.9" y="60" width="147.4" height="18" fill="#8a94a3"><title>$2,948</title></rect><text x="254.6" y="73" text-anchor="middle" fill="#fff">$2,948</text><text x="333.3" y="73" font-weight="600">$4,726</text><rect x="92" y="90" width="10" height="10" fill="var(--tc)"/><text x="106" y="99">Land</text><rect x="146" y="90" width="10" height="10" fill="#8a94a3"/><text x="160" y="99">Building</text></svg>
+        <p class="small muted">St. Paul parcel model (cities/st_paul/model.ipynb, Steps 5 and 6b) · one home, taxes payable 2026</p>
+        <p>Method 2 puts more tax on both parts of this home than Method 1: $384 more on the land and $636 more on the building.</p>
+
+        <h4>Why the two methods disagree</h4>
+        <ul>
+          <li><b>Step 1 is different.</b> Method 1 keeps the homestead exclusion and the class rates (1% for this home, up to 2% for a store). Method 2 drops both, so a dollar of home is taxed the same as a dollar of commercial.</li>
+          <li><b>That moves tax from stores to homes.</b> Citywide under Method 2, commercial property pays 37.5% less and single-family homes pay 13.4% more. Under Method 1, commercial pays 6.9% more and homes pay 3.8% less.</li>
+          <li><b>Steps 2 to 6 are the same idea.</b> Both count land four times. This home is 13.1% land, and the city as a whole is 21.7% land by tax capacity. A parcel with less land than the city average gets a lower bill from the land shift alone.</li>
+        </ul>
+      </div>
+    </details>
+    <p class="small muted" id="src"></p>
+  </div>
+</div>
+
+<script>
+const P = /*__PARCEL_DATA__*/null;
+</script>
+<script>
+(function () {
+  if (!P) { document.getElementById('side').innerHTML = '<p>No parcel data. Run build_district_tool.py.</p>'; return; }
+
+  const N = P.tax.length;
+  const tax = Float64Array.from(P.tax), ltc = Float64Array.from(P.ltc), btc = Float64Array.from(P.btc);
+  const lev = Float64Array.from(P.lev), bev = Float64Array.from(P.bev), cat = Int8Array.from(P.cat);
+  const cx = Float64Array.from(P.cx, v => v / P.scale), cy = Float64Array.from(P.cy, v => v / P.scale);
+  const hood = Int8Array.from(P.hood);
+  const SF = P.cats.indexOf('Single-family homes');
+  const ALL = Int32Array.from({ length: N }, (_, i) => i);
+
+  // per-parcel new tax under each of the four scenarios; NaN where a parcel is in no district
+  const S = { tcCity: new Float64Array(N), evCity: new Float64Array(N), tcDist: new Float64Array(N), evDist: new Float64Array(N) };
+  const SERIES = [
+    { key: 'tcCity', label: 'Tax capacity, citywide', color: 'var(--tc)', opacity: 0.4 },
+    { key: 'tcDist', label: 'Tax capacity, district only', color: 'var(--tc)', opacity: 1 },
+    { key: 'evCity', label: 'Market value, citywide', color: 'var(--ev)', opacity: 0.4 },
+    { key: 'evDist', label: 'Market value, district only', color: 'var(--ev)', opacity: 1 },
+  ];
+
+  let ratio = 4, metric = 'pct', districts = [], selected = null, nextId = 1, city = null;
+
+  // one rate on a base where land is counted `ratio` times, set to collect the same total tax
+  function solve(idx) {
+    let T = 0, Lt = 0, Bt = 0, Le = 0, Be = 0;
+    for (const i of idx) { T += tax[i]; Lt += ltc[i]; Bt += btc[i]; Le += lev[i]; Be += bev[i]; }
+    const dTC = ratio * Lt + Bt, dEV = ratio * Le + Be;
+    return { n: idx.length, T, Lt, Bt, Le, Be, rTC: dTC > 0 ? T / dTC : 0, rEV: dEV > 0 ? T / dEV : 0 };
+  }
+
+  function inRing(x, y, ring) {
+    let inside = false;
+    for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+      const xa = ring[a][0], ya = ring[a][1], xb = ring[b][0], yb = ring[b][1];
+      if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) inside = !inside;
+    }
+    return inside;
+  }
+
+  function recompute() {
+    city = solve(ALL);
+    for (let i = 0; i < N; i++) {
+      S.tcCity[i] = (ratio * ltc[i] + btc[i]) * city.rTC;
+      S.evCity[i] = (ratio * lev[i] + bev[i]) * city.rEV;
+    }
+    S.tcDist.fill(NaN); S.evDist.fill(NaN);
+    const taken = new Uint8Array(N);
+    for (const d of districts) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of d.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const idx = [];
+      if (d.hood != null) {
+        // neighborhood districts use the parcel's neighborhood from the build step, not the outline
+        for (let i = 0; i < N; i++) if (!taken[i] && hood[i] === d.hood) { idx.push(i); taken[i] = 1; }
+      } else {
+        for (let i = 0; i < N; i++) {
+          if (taken[i] || cx[i] < x0 || cx[i] > x1 || cy[i] < y0 || cy[i] > y1) continue;
+          if (inRing(cx[i], cy[i], d.ring)) { idx.push(i); taken[i] = 1; }
+        }
+      }
+      d.idx = Int32Array.from(idx);
+      d.sol = solve(d.idx);
+      for (const i of d.idx) {
+        S.tcDist[i] = (ratio * ltc[i] + btc[i]) * d.sol.rTC;
+        S.evDist[i] = (ratio * lev[i] + bev[i]) * d.sol.rEV;
+      }
+    }
+  }
+
+  const usd = v => (v < 0 ? '−' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
+  const usdShort = v => {
+    const a = Math.abs(v), s = v < 0 ? '−' : '+';
+    if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(1) + 'M';
+    if (a >= 1e3) return s + '$' + Math.round(a / 1e3) + 'K';
+    return s + '$' + Math.round(a);
+  };
+  const pctFmt = v => Math.abs(v) < 0.05 ? '0.0%' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '%';
+  const rateFmt = (r, digits) => (r * 100).toFixed(digits) + '%';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // map
+  const features = new Array(N);
+  for (let i = 0; i < N; i++) {
+    const polys = P.geom[i].map(a => {
+      let x = P.origin[0] + a[0], y = P.origin[1] + a[1];
+      const ring = [[x / P.scale, y / P.scale]];
+      for (let k = 2; k < a.length; k += 2) { x += a[k]; y += a[k + 1]; ring.push([x / P.scale, y / P.scale]); }
+      ring.push(ring[0]);
+      return [ring];
+    });
+    features[i] = { type: 'Feature', id: i, properties: {}, geometry: polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : { type: 'MultiPolygon', coordinates: polys } };
+  }
+  P.geom = null;
+
+  const map = new maplibregl.Map({
+    container: 'map',
+    style: {
+      version: 8,
+      sources: { base: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap contributors' } },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': '#f2f3f5' } },
+        // greyed and faded so the parcel colours carry the map
+        { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -1, 'raster-opacity': 0.55 } },
+      ],
+    },
+    bounds: [[P.bounds[0], P.bounds[1]], [P.bounds[2], P.bounds[3]]],
+    fitBoundsOptions: { padding: 20 },
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+  window.districtTool = { map };
+
+  const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
+
+  map.on('load', () => {
+    map.addSource('parcels', { type: 'geojson', data: { type: 'FeatureCollection', features }, tolerance: 0.2 });
+    map.addLayer({
+      id: 'parcels', type: 'fill', source: 'parcels',
+      paint: {
+        'fill-color': ['case', ['boolean', ['feature-state', 'has'], false],
+          ['interpolate', ['linear'], ['number', ['feature-state', 'v'], 0],
+            -50, '#2166ac', -25, '#67a9cf', -5, '#d1e5f0', 0, '#f7f7f7', 5, '#fddbc7', 25, '#ef8a62', 50, '#b2182b'],
+          '#d5d9de'],
+        'fill-opacity': 0.8,
+      },
+    });
+    map.addLayer({ id: 'parcel-lines', type: 'line', source: 'parcels', minzoom: 14, paint: { 'line-color': '#8a94a3', 'line-width': 0.4 } });
+    map.addSource('districts', { type: 'geojson', data: emptyFC() });
+    map.addLayer({ id: 'district-lines', type: 'line', source: 'districts', paint: { 'line-color': '#1a202c', 'line-width': ['case', ['get', 'sel'], 3.5, 2] } });
+    map.addSource('draft', { type: 'geojson', data: emptyFC() });
+    map.addLayer({ id: 'draft-line', type: 'line', source: 'draft', paint: { 'line-color': '#1a202c', 'line-width': 2, 'line-dasharray': [2, 1.5] } });
+    map.addLayer({ id: 'draft-pts', type: 'circle', source: 'draft', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': '#fff', 'circle-stroke-color': '#1a202c', 'circle-stroke-width': 2 } });
+    refresh();
+  });
+
+  function recolor() {
+    if (!map.getSource('parcels')) return;
+    const vals = S[document.getElementById('mode').value];
+    for (let i = 0; i < N; i++) {
+      const ok = tax[i] > 0 && !Number.isNaN(vals[i]);
+      map.setFeatureState({ source: 'parcels', id: i }, ok ? { has: true, v: Math.max(-60, Math.min(60, (vals[i] / tax[i] - 1) * 100)) } : { has: false, v: 0 });
+    }
+  }
+
+  // drawing
+  let drawing = false, pts = [], markers = [];
+  const $ = id => document.getElementById(id);
+
+  function setDrawing(on) {
+    drawing = on; pts = [];
+    $('drawBtn').style.display = on ? 'none' : '';
+    $('finishBtn').style.display = $('cancelBtn').style.display = on ? '' : 'none';
+    $('drawHint').style.display = on ? 'block' : 'none';
+    map.getCanvas().style.cursor = on ? 'crosshair' : '';
+    if (on) map.doubleClickZoom.disable(); else setTimeout(() => map.doubleClickZoom.enable(), 300);
+    drawDraft(null);
+  }
+
+  function drawDraft(cursor) {
+    const src = map.getSource('draft'); if (!src) return;
+    const feats = pts.map(p => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } }));
+    const line = cursor ? pts.concat([cursor]) : pts.slice();
+    if (line.length >= 2) feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.length >= 3 ? line.concat([line[0]]) : line } });
+    src.setData({ type: 'FeatureCollection', features: feats });
+  }
+
+  const pxDist = (a, b) => { const pa = map.project(a), pb = map.project(b); return Math.hypot(pa.x - pb.x, pa.y - pb.y); };
+
+  function finishDrawing() {
+    const ring = pts.filter((p, i) => i === 0 || pxDist(p, pts[i - 1]) > 3);
+    if (ring.length < 3) { setDrawing(false); return; }
+    addDistrict(ring);
+    setDrawing(false);
+  }
+
+  function showDistrictColours() {
+    const mode = $('mode');
+    if (mode.value.endsWith('City')) mode.value = mode.value === 'evCity' ? 'evDist' : 'tcDist';
+  }
+
+  function addDistrict(ring) {
+    const d = { id: nextId, name: 'District ' + nextId, ring };
+    nextId++;
+    districts.push(d);
+    selected = d.id;
+    if (districts.length === 1) showDistrictColours();
+    refresh();
+    return d;
+  }
+  window.districtTool.addDistrict = addDistrict;
+
+  // one district per neighborhood; `which` is a neighborhood index, or -1 for all of them
+  function addNeighborhoods(which) {
+    const first = districts.length === 0;
+    let last = null;
+    P.hoods.forEach((h, k) => {
+      if ((which >= 0 && k !== which) || districts.some(d => d.hood === k)) return;
+      last = { id: nextId++, name: h.name, ring: h.ring, hood: k };
+      districts.push(last);
+    });
+    if (!last) return;
+    if (which >= 0) selected = last.id;
+    else if (!districts.some(d => d.id === selected)) selected = districts[0].id;
+    if (first) showDistrictColours();
+    refresh();
+  }
+  $('hoodSel').innerHTML = `<option value="-1">All ${P.hoods.length} neighborhoods</option>` + P.hoods.map((h, k) => `<option value="${k}">${esc(h.name)}</option>`).join('');
+  $('hoodBtn').onclick = () => addNeighborhoods(parseInt($('hoodSel').value, 10));
+
+  map.on('click', e => {
+    if (!drawing) return;
+    const p = [e.lngLat.lng, e.lngLat.lat];
+    if (pts.length >= 3 && pxDist(p, pts[0]) < 10) { finishDrawing(); return; }
+    pts.push(p); drawDraft(null);
+  });
+  map.on('dblclick', e => { if (drawing) { e.preventDefault(); finishDrawing(); } });
+  map.on('mousemove', e => { if (drawing && pts.length) drawDraft([e.lngLat.lng, e.lngLat.lat]); });
+  document.addEventListener('keydown', e => {
+    if (!drawing) return;
+    if (e.key === 'Enter') finishDrawing();
+    if (e.key === 'Escape') setDrawing(false);
+  });
+  $('drawBtn').onclick = () => setDrawing(true);
+  $('finishBtn').onclick = finishDrawing;
+  $('cancelBtn').onclick = () => setDrawing(false);
+
+  // hover
+  const tip = $('tip');
+  map.on('mousemove', 'parcels', e => {
+    if (drawing || !e.features.length) { tip.style.display = 'none'; return; }
+    const i = e.features[0].id;
+    const rows = SERIES.filter(s => !Number.isNaN(S[s.key][i])).map(s =>
+      `<tr><td>${s.label}</td><td>${usd(S[s.key][i])}</td><td>${tax[i] > 0 ? pctFmt((S[s.key][i] / tax[i] - 1) * 100) : ''}</td></tr>`).join('');
+    tip.innerHTML = `<b>${esc(P.cats[cat[i]])}</b><br>Land ${usd(lev[i])} · building ${usd(bev[i])}<br>Tax now: <b>${usd(tax[i])}</b><table>${rows}</table>`;
+    tip.style.display = 'block';
+    const r = $('map').getBoundingClientRect();
+    tip.style.left = Math.min(e.point.x + 14, r.width - 310) + 'px';
+    tip.style.top = (e.point.y + 14) + 'px';
+  });
+  map.on('mouseleave', 'parcels', () => { tip.style.display = 'none'; });
+
+  // side panel
+  function aggregate(idx) {
+    const blank = name => ({ name, n: 0, cur: 0, tcCity: 0, evCity: 0, tcDist: 0, evDist: 0 });
+    const groups = P.cats.map(blank), all = blank('All property types');
+    for (const i of idx) {
+      for (const g of [groups[cat[i]], all]) {
+        g.n++; g.cur += tax[i];
+        for (const s of SERIES) g[s.key] += Number.isNaN(S[s.key][i]) ? tax[i] : S[s.key][i];
+      }
+    }
+    return [all].concat(groups.filter(g => g.n > 0).sort((a, b) => b.cur - a.cur));
+  }
+
+  function median(a) { if (!a.length) return NaN; a.sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+
+  function renderChart(groups, series) {
+    const W = 400, padL = 62, padR = 62, barH = 11, gap = 3;
+    const val = (g, s) => metric === 'pct' ? (g.cur > 0 ? (g[s.key] / g.cur - 1) * 100 : 0) : g[s.key] - g.cur;
+    let lo = 0, hi = 0;
+    for (const g of groups) for (const s of series) { const v = val(g, s); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (metric === 'pct') { lo = Math.max(lo, -100); hi = Math.min(hi, 200); }
+    if (hi - lo < 1e-9) hi = lo + 1;
+    const x = v => padL + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - padL - padR);
+    const fmt = metric === 'pct' ? pctFmt : usdShort;
+    const rowH = 20 + series.length * (barH + gap) + 8;
+    let out = `<svg viewBox="0 0 ${W} ${groups.length * rowH}" width="100%" role="img" aria-label="Change in tax by property type">`;
+    groups.forEach((g, r) => {
+      const y0 = r * rowH;
+      out += `<text x="0" y="${y0 + 13}" font-weight="600" fill="#1a202c">${esc(g.name)}</text>`;
+      out += `<text x="${W}" y="${y0 + 13}" text-anchor="end" fill="#5f6b7a">${g.n.toLocaleString('en-US')} parcels · ${usd(g.cur)} now</text>`;
+      out += `<line x1="${x(0)}" x2="${x(0)}" y1="${y0 + 18}" y2="${y0 + rowH - 6}" stroke="#8a94a3"/>`;
+      series.forEach((s, k) => {
+        const v = val(g, s), y = y0 + 20 + k * (barH + gap), xa = Math.min(x(0), x(v)), w = Math.max(1, Math.abs(x(v) - x(0)));
+        out += `<rect x="${xa}" y="${y}" width="${w}" height="${barH}" fill="${s.color}" fill-opacity="${s.opacity}"><title>${esc(g.name)} · ${s.label}: ${fmt(v)}</title></rect>`;
+        out += v >= 0
+          ? `<text x="${x(v) + 4}" y="${y + barH - 2}" fill="#1a202c">${fmt(v)}</text>`
+          : `<text x="${x(v) - 4}" y="${y + barH - 2}" text-anchor="end" fill="#1a202c">${fmt(v)}</text>`;
+      });
+    });
+    $('chart').innerHTML = out + '</svg>';
+  }
+
+  function renderPanel() {
+    const d = districts.find(q => q.id === selected) || null;
+    const idx = d ? d.idx : ALL, sol = d ? d.sol : city;
+    const series = d ? SERIES : SERIES.filter(s => s.key.endsWith('City'));
+
+    $('districts').innerHTML = districts.length ? '' : '<p class="muted small">None yet. Results below are for the whole city.</p>';
+    const homeMedian = (q, key) => median(Array.from(q.idx).filter(i => cat[i] === SF && tax[i] > 0).map(i => (S[key][i] / tax[i] - 1) * 100));
+    for (const q of districts) {
+      const el = document.createElement('div');
+      el.className = 'district' + (q.id === selected ? ' sel' : '');
+      const mTC = homeMedian(q, 'tcDist'), mEV = homeMedian(q, 'evDist');
+      const homes = Number.isNaN(mTC) ? 'No single-family homes' : `Median home, district only: tax capacity <b>${pctFmt(mTC)}</b> · market value <b>${pctFmt(mEV)}</b>`;
+      el.innerHTML = `<input type="text" value="${esc(q.name)}" aria-label="District name"><span class="small muted">${q.idx.length.toLocaleString('en-US')} parcels · ${usdShort(q.sol.T).slice(1)}</span><button class="link" title="Delete district">✕</button><div class="small muted homes">${homes}</div>`;
+      el.onclick = () => { selected = q.id; refresh(false); };
+      el.querySelector('input').onclick = ev => ev.stopPropagation();
+      el.querySelector('input').onchange = ev => { q.name = ev.target.value || q.name; refresh(false); };
+      el.querySelector('button').onclick = ev => { ev.stopPropagation(); districts = districts.filter(z => z !== q); if (selected === q.id) selected = districts.length ? districts[districts.length - 1].id : null; refresh(); };
+      $('districts').appendChild(el);
+    }
+    if (districts.length) {
+      const b = document.createElement('button');
+      b.className = 'link small'; b.textContent = 'Show the whole city';
+      b.onclick = () => { selected = null; refresh(false); };
+      $('districts').appendChild(b);
+      const c = document.createElement('button');
+      c.className = 'link small'; c.textContent = 'Clear all districts';
+      c.onclick = () => { districts = []; selected = null; refresh(); };
+      $('districts').appendChild(c);
+    }
+
+    $('resTitle').textContent = d ? d.name : 'All of St. Paul';
+    $('stats').innerHTML =
+      `<div class="stat"><span class="small muted">Parcels</span><b>${sol.n.toLocaleString('en-US')}</b></div>` +
+      `<div class="stat"><span class="small muted">Tax paid now</span><b>${usdShort(sol.T).slice(1)}</b></div>` +
+      `<div class="stat"><span class="small muted">Land share of value</span><b>${sol.Le + sol.Be > 0 ? (sol.Le / (sol.Le + sol.Be) * 100).toFixed(1) + '%' : 'n/a'}</b></div>`;
+
+    const rateRow = (name, c, v, digits) => `<tr><td>${name}</td><td>${rateFmt(c, digits)}</td>${d ? `<td>${rateFmt(v, digits)}</td>` : ''}</tr>`;
+    const share = s => s.Lt + s.Bt > 0 ? s.Lt / (s.Lt + s.Bt) : 0;
+    $('rates').innerHTML =
+      `<tr><th>Rates that collect the same tax</th><th>Citywide</th>${d ? '<th>This district</th>' : ''}</tr>` +
+      rateRow('Tax capacity: building rate', city.rTC, sol.rTC, 2) + rateRow('Tax capacity: land rate', city.rTC * ratio, sol.rTC * ratio, 2) +
+      rateRow('Market value: building rate', city.rEV, sol.rEV, 4) + rateRow('Market value: land rate', city.rEV * ratio, sol.rEV * ratio, 4) +
+      rateRow('Land share of tax capacity', share(city), share(sol), 1);
+
+    $('chartScope').textContent = d ? 'Parcels inside ' + d.name : 'Every parcel in the city';
+    $('key').innerHTML = series.map(s => `<span><i class="sw" style="background:${s.color};opacity:${s.opacity}"></i>${s.label}</span>`).join('');
+    renderChart(aggregate(idx), series);
+
+    const homes = Array.from(idx).filter(i => cat[i] === SF && tax[i] > 0);
+    $('median').innerHTML = homes.length
+      ? `<tr><th>${homes.length.toLocaleString('en-US')} homes ${d ? 'in this district' : 'citywide'}</th><th>Change in bill</th><th>In dollars</th></tr>` +
+        series.map(s => `<tr><td>${s.label}</td><td>${pctFmt(median(homes.map(i => (S[s.key][i] / tax[i] - 1) * 100)))}</td><td>${usdShort(median(homes.map(i => S[s.key][i] - tax[i])))}</td></tr>`).join('')
+      : '<tr><td class="muted">No single-family homes here.</td></tr>';
+
+    document.querySelectorAll('.k').forEach(el => { el.textContent = ratio; });
+  }
+
+  function renderDistrictLayer() {
+    const src = map.getSource('districts'); if (!src) return;
+    src.setData({ type: 'FeatureCollection', features: districts.map(d => ({ type: 'Feature', properties: { sel: d.id === selected }, geometry: { type: 'Polygon', coordinates: [d.ring.concat([d.ring[0]])] } })) });
+    markers.forEach(m => m.remove());
+    markers = districts.map(d => {
+      const el = document.createElement('div'); el.className = 'dlabel'; el.textContent = d.name;
+      const top = d.ring.reduce((a, p) => (p[1] > a[1] ? p : a));
+      return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(top).addTo(map);
+    });
+  }
+
+  // full = the district set or the ratio changed, so the math and the map colours are redone
+  function refresh(full = true) {
+    if (full) { recompute(); recolor(); }
+    renderDistrictLayer();
+    renderPanel();
+  }
+
+  $('ratio').onchange = e => { const v = parseFloat(e.target.value); ratio = v >= 1 ? v : 4; e.target.value = ratio; refresh(); };
+  $('mode').onchange = recolor;
+  $('metric').onclick = e => {
+    const m = e.target.dataset.m; if (!m) return;
+    metric = m;
+    document.querySelectorAll('#metric button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    renderPanel();
+  };
+  $('src').textContent = `Source: ${P.meta.source}, ${N.toLocaleString('en-US')} parcels, built ${P.meta.built}. Taxes payable 2026, all taxing jurisdictions.`;
+
+  recompute();
+  renderPanel();
+  window.districtTool.state = () => ({ ratio, city, districts: districts.map(d => ({ name: d.name, n: d.idx.length, sol: d.sol, ring: d.ring })) });
+})();
+</script>
+</body>
+</html>
