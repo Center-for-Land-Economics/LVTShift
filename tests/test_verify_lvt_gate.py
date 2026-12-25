@@ -85,3 +85,29 @@ def test_levy_reconciliation_and_shift():
     with pytest.raises(AssertionError):
         _, bad_gates = verify_levy_and_shift(df, certified_levy=8000.0, split_ratio_k=4.0, current_rate=0.01)
         run_all_gates("Test", "WI", bad_gates)
+def test_classify_exempt_and_utility_emits_no_user_warnings(recwarn):
+    df = normalize_assessment_schema(_sample_df(), state="WI")
+    classify_exempt_and_utility(df)
+    user_warnings = [w for w in recwarn if issubclass(w.category, UserWarning)]
+    assert user_warnings == [], f"Unexpected UserWarnings: {[str(w.message) for w in user_warnings]}"
+
+
+def test_wi_adapter_exact_municipality_filter(tmp_path):
+    from lvt.adapters.wisconsin import load_wi_municipality
+
+    sample = pd.DataFrame({
+        "PARCELID": ["1-1", "2-2"],
+        "PLACENAME": ["CITY OF GREEN BAY", "TOWN OF GREEN BAY"],
+        "LNDVALUE": [50_000, 40_000],
+        "IMPVALUE": [150_000, 60_000],
+        "CNTASSDVALUE": [200_000, 100_000],
+    })
+    pq = tmp_path / "brown.parquet"
+    sample.to_parquet(pq)
+
+    sub = load_wi_municipality(str(pq), "GREEN BAY", exact=False)
+    assert len(sub) == 2
+
+    exact = load_wi_municipality(str(pq), "CITY OF GREEN BAY", exact=True)
+    assert len(exact) == 1
+    assert exact.iloc[0]["PARCELID"] == "1-1"

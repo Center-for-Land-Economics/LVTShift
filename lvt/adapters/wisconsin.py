@@ -20,18 +20,25 @@ def load_wi_municipality(
     placename: str,
     *,
     layer: str | None = None,
+    exact: bool = False,
 ) -> pd.DataFrame:
     """Load a WI municipality from SCO statewide/county GDB or cached parquet (TEXT APNs)."""
     if gdb_or_parquet_path.endswith(".parquet") or gdb_or_parquet_path.endswith(".gpq"):
         df = pd.read_parquet(gdb_or_parquet_path)
+        if "PLACENAME" in df.columns and placename:
+            target = placename.upper()
+            pn = df["PLACENAME"].fillna("").astype(str).str.upper()
+            df = df[pn == target] if exact else df[pn.str.contains(target, regex=False)]
     else:
-        kwargs = {"where": f"UPPER(PLACENAME) LIKE '%{placename.upper()}%'"}
+        target = placename.upper().replace("'", "''")
+        where = f"PLACENAME = '{target}'" if exact else f"PLACENAME LIKE '%{target}%'"
+        kwargs = {"where": where, "read_geometry": False}
         if layer:
             kwargs["layer"] = layer
         gdf = gpd.read_file(gdb_or_parquet_path, engine="pyogrio", **kwargs)
         df = pd.DataFrame(gdf.drop(columns=["geometry"], errors="ignore"))
 
-    for col in ("PARCELID", "STATEID", "SCHOOL", "PLACENAME", "PROPCLASS", "OWNERNME1"):
+    for col in ("PARCELID", "STATEID", "SCHOOL", "SCHOOLDIST", "PLACENAME", "PROPCLASS", "OWNERNME1"):
         if col in df.columns:
             df[col] = df[col].astype(str)
     return df
