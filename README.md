@@ -32,20 +32,20 @@ A typical flow: `/legality-analyzer Spokane` to find the legally and politically
 
 ### What `/lvt-city` asks you
 
-Five questions, up front, because they cannot be changed midway:
+Four questions, up front, because they cannot be changed midway:
 
 ```
 1. Which government body? (city only / full stack / specific levies)
 2. Which reform? (split-rate N:1 / building abatement X% / both)
 3. Keep existing exemptions? (yes / no — what changes?)
-4. County and state? (for the Census FIPS code)
-5. Official revenue figure to validate against?
+4. Official revenue figure to validate against?
 ```
 
 If any answer is unclear, the agent defaults to: city levy only, 4:1 split-rate, preserve all existing exemptions.
 
 ### What you get
 
+- A clickable map in `analysis/reports/<city>/parcel_map.html` — every parcel, green if it pays less and red if it pays more. Large cities need a local server to view it: run `python3 scripts/serve_maps.py` from the repo root
 - A standardized CSV in `analysis/data/<city>.csv` — every parcel, its current tax as rebuilt by the model, and its new tax under the proposed policy
 - Up to 7 PNG charts in `analysis/reports/<city>/`: median change by property category, share of parcels moving more than 10%, the full distribution, and income / minority-share quintile charts for equity analysis
 - An updated cross-city comparison (`analysis/cross_city.ipynb`)
@@ -77,12 +77,12 @@ You do not need to be technical. From a coding agent (Claude Code, Codex, etc.):
 
 1. Clone this repo and tell the agent to *"set this repo up and install the requirements."*
 2. Get a free Census API key at [api.census.gov/data/key_signup.html](https://api.census.gov/data/key_signup.html) — it powers the neighborhood income and demographic analysis. Copy `env.template` to `.env` and paste the key in. (The agent can walk you through this too.)
-3. Type `/lvt-city <your city>` and answer the five questions.
+3. Type `/lvt-city <your city>` and answer the four questions.
 
 Manual setup, if you prefer:
 
 ```bash
-git clone https://github.com/gregmiller00/LVTShift.git
+git clone https://github.com/Center-for-Land-Economics/LVTShift.git
 cd LVTShift
 pip install -r requirements.txt
 
